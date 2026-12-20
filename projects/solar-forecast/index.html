@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A study of German solar power forecasting using DWD radiation measurements, gradient boosting, prediction intervals and temporal drift.">
+  <meta name="theme-color" content="#101114">
+  <title>Solar Forecasting — Abraham Lemashon</title>
+  <link rel="stylesheet" href="solar.css">
+</head>
+
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html">AL<span>.</span></a>
+    <nav aria-label="Project navigation">
+      <a href="../../index.html">Portfolio</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#limitations">Limitations</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">RESEARCH PROJECT / 001</p>
+      <p class="category">ENERGY SYSTEMS · MACHINE LEARNING · STATISTICAL MODELLING</p>
+
+      <h1>Predicting<br>German solar <em>output.</em></h1>
+
+      <p class="lead">
+        How well can hourly solar output in Germany be predicted
+        from meteorological radiation measurements — and how
+        reliable are the resulting prediction intervals?
+      </p>
+
+      <div class="hero-meta">
+        <div>
+          <span class="meta-label">OBSERVATION PERIOD</span>
+          <span>2015 — 2019</span>
+        </div>
+        <div>
+          <span class="meta-label">DATA RESOLUTION</span>
+          <span>Hourly</span>
+        </div>
+        <div>
+          <span class="meta-label">APPROACH</span>
+          <span>Gradient boosting</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="overview">
+      <div class="section-heading">
+        <span>01</span>
+        <h2>At a glance</h2>
+      </div>
+
+      <div class="metrics">
+        <article class="metric" tabindex="0"
+          data-tooltip="Root mean squared error, evaluated on daytime observations from 2018 and 2019.">
+          <span class="metric-value">0.0365</span>
+          <span class="metric-label">Daytime RMSE</span>
+          <span class="metric-detail">Gradient boosting</span>
+        </article>
+
+        <article class="metric" tabindex="0"
+          data-tooltip="Coefficient of determination on the unseen test years 2018 and 2019.">
+          <span class="metric-value">0.9509</span>
+          <span class="metric-label">R²</span>
+          <span class="metric-detail">Test set performance</span>
+        </article>
+
+        <article class="metric" tabindex="0"
+          data-tooltip="Observed proportion of daytime values inside the nominal 90 percent prediction intervals.">
+          <span class="metric-value">89.1%</span>
+          <span class="metric-label">Interval coverage</span>
+          <span class="metric-detail">Nominal 90% interval</span>
+        </article>
+
+        <article class="metric" tabindex="0"
+          data-tooltip="Total usable hourly observations across the five-year dataset, before restricting evaluation to daytime hours.">
+          <span class="metric-value">43,672</span>
+          <span class="metric-label">Observations</span>
+          <span class="metric-detail">Five years of data</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="content-section" id="question">
+      <div class="section-heading">
+        <span>02</span>
+        <h2>The research question</h2>
+      </div>
+
+      <div class="prose">
+        <p>
+          Solar power generation depends strongly on incoming solar
+          radiation. This makes meteorological measurements a natural
+          starting point for estimating electricity production.
+        </p>
+
+        <p>
+          However, the relationship is not necessarily stationary.
+          Installed capacity, technological changes and other
+          system-level effects can alter the relationship between
+          measured radiation and generated electricity over time.
+        </p>
+
+        <p>
+          This project investigates both predictive accuracy and
+          the reliability of uncertainty estimates using historical
+          German solar generation and weather data.
+        </p>
+      </div>
+    </section>
+
+    <section class="content-section" id="method">
+      <div class="section-heading">
+        <span>03</span>
+        <h2>Data & methodology</h2>
+      </div>
+
+      <div class="prose">
+        <p>
+          Two independent data sources form the basis of the analysis.
+        </p>
+
+        <div class="source-list">
+          <div class="source">
+            <span class="source-number">A</span>
+            <div>
+              <h3>Open Power System Data</h3>
+              <p>
+                German solar generation and installed capacity.
+                The original 15-minute observations were converted
+                to hourly resolution.
+              </p>
+              <a href="https://data.open-power-system-data.org/time_series/"
+                 target="_blank" rel="noopener noreferrer">
+                Data source ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="source">
+            <span class="source-number">B</span>
+            <div>
+              <h3>German Weather Service (DWD)</h3>
+              <p>
+                Hourly global radiation measurements from five
+                weather stations: Arkona, Braunschweig, Chemnitz,
+                Stuttgart-Schnarrenberg and Weihenstephan-Duernast.
+              </p>
+              <p class="source-note">
+                Measurements retrieved using the wetterdienst package
+                and averaged across stations.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="subheading">Target variable</h3>
+
+        <p>
+          The target is the solar capacity factor, defined as
+          generation divided by installed capacity.
+        </p>
+
+        <div class="equation" aria-label="Capacity factor equals generation divided by installed capacity">
+          Capacity factor =
+          <span class="fraction">
+            <span>Generation</span>
+            <span>Installed capacity</span>
+          </span>
+        </div>
+
+        <h3 class="subheading">Temporal alignment</h3>
+
+        <p>
+          An important preprocessing step was correcting a one-hour
+          timestamp offset. DWD hourly radiation sums were stamped
+          at the end of the hour, whereas OPSD observations were
+          stamped at the beginning. A lag-correlation analysis
+          identified the appropriate alignment.
+        </p>
+
+        <div class="callout">
+          <span class="callout-label">PREPROCESSING RESULT</span>
+          <p>
+            Correcting the timestamp offset reduced the error of
+            the simplest proportional model by approximately 30%.
+          </p>
+        </div>
+
+        <h3 class="subheading">Models compared</h3>
+
+        <div class="model-list">
+          <div>
+            <span>01</span>
+            <strong>Proportional model</strong>
+            <p>Output proportional to measured radiation.</p>
+          </div>
+          <div>
+            <span>02</span>
+            <strong>Linear regression + seasonality</strong>
+            <p>Linear relationship with a seasonal component.</p>
+          </div>
+          <div>
+            <span>03</span>
+            <strong>Gradient boosting</strong>
+            <p>Radiation, hour of day and day of year as features.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="results">
+      <div class="section-heading">
+        <span>04</span>
+        <h2>Results & uncertainty</h2>
+      </div>
+
+      <div class="prose">
+        <h3 class="subheading">Prediction intervals</h3>
+
+        <p>
+          Quantile gradient boosting was used to construct nominal
+          90% prediction intervals. Their empirical coverage was
+          89.1% across the daytime test observations.
+        </p>
+
+        <figure class="figure">
+          <img
+            src="images/uncertainty.png"
+            alt="Observed solar output and 90 percent prediction intervals during one summer week and one winter week of 2018."
+            loading="lazy"
+          >
+          <figcaption>
+            <span>FIGURE 01</span>
+            <span>90% prediction intervals · Summer and winter 2018</span>
+          </figcaption>
+        </figure>
+
+        <div class="callout">
+          <span class="callout-label">IMPORTANT FINDING</span>
+          <p>
+            Overall coverage is close to the nominal 90%, but the
+            seasonal distribution is uneven. June to August coverage
+            ranges from 83% to 87%, while December reaches 98.9%.
+          </p>
+        </div>
+
+        <p>
+          This illustrates why aggregate coverage alone is
+          insufficient to assess the calibration of a predictive
+          uncertainty model.
+        </p>
+
+        <h3 class="subheading">Temporal model drift</h3>
+
+        <p>
+          The radiation-to-output relationship changes across the
+          observation period. The annual ratio falls overall from
+          0.2183 in 2015 to 0.1963 in 2019.
+        </p>
+
+        <figure class="figure">
+          <img
+            src="images/drift.png"
+            alt="Yearly radiation-to-output ratio showing an overall decline from 2015 to 2019, with a small increase from 2016 to 2017."
+            loading="lazy"
+          >
+          <figcaption>
+            <span>FIGURE 02</span>
+            <span>Radiation-to-output relationship · 2015–2019</span>
+          </figcaption>
+        </figure>
+
+        <p>
+          A proportional model fitted on 2015–2016 increasingly
+          over-predicts output in subsequent years. Its mean residual
+          (observed minus predicted)
+          reaches −0.0194 in 2019.
+        </p>
+
+        <p>
+          The cause of this drift has not been established.
+          Potential explanations such as changes in capacity
+          accounting, self-consumption, curtailment and temperature
+          effects remain hypotheses requiring further investigation.
+        </p>
+
+        <h3 class="subheading">Model comparison</h3>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>RMSE</th>
+                <th>R²</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Proportional</td>
+                <td>0.0461</td>
+                <td>0.9215</td>
+              </tr>
+              <tr>
+                <td>Linear + season</td>
+                <td>0.0412</td>
+                <td>0.9372</td>
+              </tr>
+              <tr class="highlight">
+                <td>Gradient boosting</td>
+                <td>0.0365</td>
+                <td>0.9509</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="table-note">
+            Training period: 2015–2017. Test period: 2018–2019. Daytime only: 8,539 test observations.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="limitations">
+      <div class="section-heading">
+        <span>05</span>
+        <h2>Limitations & interpretation</h2>
+      </div>
+
+      <div class="prose">
+        <p>
+          The results demonstrate predictive potential, but several
+          limitations constrain their interpretation.
+        </p>
+
+        <ul class="limitations-list">
+          <li>
+            Five weather stations cannot fully represent cloud
+            conditions across Germany.
+          </li>
+          <li>
+            The evaluation uses one train/test split, and the
+            test period includes the exceptionally sunny summer
+            of 2018.
+          </li>
+          <li>
+            Temporal drift is documented but not causally explained.
+          </li>
+          <li>
+            Separately trained quantile models occasionally produce
+            crossing bounds, with the lower prediction bound
+            exceeding the upper bound in two test observations.
+          </li>
+        </ul>
+
+        <p>
+          A natural next step would be to investigate more spatially
+          representative meteorological inputs, improve interval
+          calibration and evaluate adaptive retraining strategies.
+        </p>
+      </div>
+    </section>
+
+    <section class="closing">
+      <p class="eyebrow">REPRODUCIBILITY</p>
+      <h2>Explore the implementation.</h2>
+      <p>
+        The analysis, preprocessing and modelling pipeline are
+        available in the project repository.
+      </p>
+      <a class="github-link"
+         href="https://github.com/sciencelov/solar-forecast"
+         target="_blank" rel="noopener noreferrer">
+        View source code on GitHub ↗
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <a href="../../index.html">Abraham Lemashon</a>
+    <span>Scientific computing · Data analysis · Mathematics</span>
+    <span>© 2026</span>
+  </footer>
+</body>
+</html>
