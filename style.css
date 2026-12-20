@@ -245,3 +245,96 @@ footer {
     padding: 22px;
   }
 }
+
+/* Solar project — figure-led research entry */
+
+.project-solar {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 30px;
+}
+
+.project-figure {
+  position: relative;
+  display: block;
+  flex: 0 0 220px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #111;
+}
+
+.project-figure img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.project-figure:hover img {
+  transform: scale(1.035);
+  opacity: 0.72;
+}
+
+.figure-overlay {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 9px 11px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.project-figure:hover .figure-overlay {
+  opacity: 1;
+}
+
+.project-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.project-copy h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.project-copy h3 a:hover {
+  color: var(--accent);
+}
+
+.project-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 15px;
+}
+
+.project-resources a {
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 3px;
+}
+
+.project-resources a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+@media (max-width: 650px) {
+  .project-solar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .project-figure {
+    flex-basis: auto;
+    width: 100%;
+    max-width: 420px;
+  }
+}
